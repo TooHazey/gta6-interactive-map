@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GTA 6 Interactive Map - Leonida</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0a0a0f; color: #fff; }
+    header { background: linear-gradient(90deg, #ff2a6d, #05d9e8); padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { font-size: 1.8rem; font-weight: 800; letter-spacing: -0.5px; }
+    header .subtitle { opacity: 0.9; font-size: 0.9rem; }
+    .controls { display: flex; gap: 1rem; align-items: center; }
+    select, button { background: #1a1a2e; color: #fff; border: 1px solid #05d9e8; padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; }
+    button:hover, select:hover { background: #05d9e8; color: #000; }
+    #map { height: calc(100vh - 80px); width: 100%; background: #0d3b66; }
+    .legend { position: absolute; bottom: 20px; right: 20px; background: rgba(10,10,15,0.9); padding: 1rem; border-radius: 8px; border: 1px solid #05d9e8; z-index: 1000; max-width: 250px; }
+    .legend h3 { margin-bottom: 0.5rem; color: #05d9e8; }
+    .legend-item { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-size: 0.85rem; }
+    .dot { width: 12px; height: 12px; border-radius: 50%; }
+    .popup-content { min-width: 200px; }
+    .popup-content h3 { color: #ff2a6d; margin-bottom: 0.5rem; }
+    .tag { display: inline-block; background: #05d9e8; color: #000; padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; margin-right: 4px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>GTA VI Interactive Map</h1>
+      <div class="subtitle">Leonida • Missions • Secrets • Cars • Collectibles</div>
+    </div>
+    <div class="controls">
+      <select id="filter">
+        <option value="all">All Locations</option>
+        <option value="mission">Missions</option>
+        <option value="secret">Secrets & Easter Eggs</option>
+        <option value="car">Cars & Vehicles</option>
+        <option value="collectible">Collectibles</option>
+        <option value="poi">Points of Interest</option>
+      </select>
+      <button id="reset">Reset View</button>
+    </div>
+  </header>
+  <div id="map"></div>
+  <div class="legend">
+    <h3>Legend</h3>
+    <div class="legend-item"><div class="dot" style="background:#ff2a6d"></div> Missions</div>
+    <div class="legend-item"><div class="dot" style="background:#05d9e8"></div> Secrets</div>
+    <div class="legend-item"><div class="dot" style="background:#f9c74f"></div> Cars</div>
+    <div class="legend-item"><div class="dot" style="background:#90be6d"></div> Collectibles</div>
+    <div class="legend-item"><div class="dot" style="background:#f8961e"></div> POIs</div>
+    <p style="margin-top:0.8rem; font-size:0.75rem; opacity:0.7;">Fan-made map. Locations based on community findings. Not affiliated with Rockstar.</p>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="locations.js"></script>
+  <script>
+    // Map image bounds (approximate for the official-style map)
+    const mapWidth = 1600;
+    const mapHeight = 2200;
+    const bounds = [[0, 0], [mapHeight, mapWidth]];
+
+    const map = L.map('map', {
+      crs: L.CRS.Simple,
+      minZoom: -1,
+      maxZoom: 3,
+      maxBounds: bounds,
+      maxBoundsViscosity: 1.0
+    });
+
+    // Use a public map image (replace with local if preferred)
+    const imageUrl = 'https://gtasixzone.com/wp-content/uploads/2026/11/gta-6-official-map-leonida-1600-748x1024.webp';
+    L.imageOverlay(imageUrl, bounds).addTo(map);
+    map.fitBounds(bounds);
+
+    const markers = {};
+    const layers = {
+      mission: L.layerGroup().addTo(map),
+      secret: L.layerGroup().addTo(map),
+      car: L.layerGroup().addTo(map),
+      collectible: L.layerGroup().addTo(map),
+      poi: L.layerGroup().addTo(map)
+    };
+
+    const colors = {
+      mission: '#ff2a6d',
+      secret: '#05d9e8',
+      car: '#f9c74f',
+      collectible: '#90be6d',
+      poi: '#f8961e'
+    };
+
+    function createMarker(loc) {
+      const color = colors[loc.category] || '#fff';
+      const icon = L.divIcon({
+        className: 'custom-marker',
+        html: `<div style="background:${color};width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 6px ${color};"></div>`,
+        iconSize: [14, 14],
+        iconAnchor: [7, 7]
+      });
+
+      const marker = L.marker([loc.y, loc.x], { icon }).bindPopup(`
+        <div class="popup-content">
+          <h3>${loc.name}</h3>
+          <span class="tag">${loc.category.toUpperCase()}</span>
+          <p>${loc.description || 'No additional details yet.'}</p>
+          ${loc.region ? `<p><strong>Region:</strong> ${loc.region}</p>` : ''}
+        </div>
+      `);
+
+      layers[loc.category].addLayer(marker);
+      return marker;
+    }
+
+    locations.forEach(loc => createMarker(loc));
+
+    document.getElementById('filter').addEventListener('change', (e) => {
+      const val = e.target.value;
+      Object.keys(layers).forEach(cat => {
+        if (val === 'all' || val === cat) {
+          map.addLayer(layers[cat]);
+        } else {
+          map.removeLayer(layers[cat]);
+        }
+      });
+    });
+
+    document.getElementById('reset').addEventListener('click', () => {
+      map.fitBounds(bounds);
+      document.getElementById('filter').value = 'all';
+      Object.keys(layers).forEach(cat => map.addLayer(layers[cat]));
+    });
+  </script>
+</body>
+</html>
