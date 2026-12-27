@@ -1,7 +1,7 @@
 name: Verification, correction or duplicate report
 description: Flag a map record that needs review, is misplaced, inaccurate or duplicated.
 title: "[Map review] "
-labels: ["duplicate", "documentation"]
+labels: ["help wanted", "documentation"]
 body:
   - type: markdown
     attributes:
