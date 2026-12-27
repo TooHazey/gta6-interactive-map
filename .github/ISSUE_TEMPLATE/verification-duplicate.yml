@@ -1,0 +1,61 @@
+name: Verification, correction or duplicate report
+description: Flag a map record that needs review, is misplaced, inaccurate or duplicated.
+title: "[Map review] "
+labels: ["duplicate", "documentation"]
+body:
+  - type: markdown
+    attributes:
+      value: "Use this report for duplicates, incorrect coordinates, missing evidence, or to confirm an existing record. Reports are reviewed before map data changes."
+  - type: dropdown
+    id: report_type
+    attributes:
+      label: Report type
+      options:
+        - Possible duplicate
+        - Incorrect location or coordinates
+        - Incorrect description or category
+        - Verify an existing community record
+        - Remove an invalid or out-of-game record
+    validations:
+      required: true
+  - type: input
+    id: existing_id
+    attributes:
+      label: Existing record ID
+      description: Copy the ID from the map details panel.
+      placeholder: ogm-card-001
+    validations:
+      required: true
+  - type: input
+    id: matching_id
+    attributes:
+      label: Matching / duplicate record ID (if applicable)
+      placeholder: ogm-card-002
+  - type: input
+    id: region
+    attributes:
+      label: Region or district
+    validations:
+      required: true
+  - type: textarea
+    id: explanation
+    attributes:
+      label: What should be reviewed?
+      description: Explain why this is a duplicate or what needs correcting.
+    validations:
+      required: true
+  - type: input
+    id: evidence
+    attributes:
+      label: Evidence URL
+      description: Screenshot, clip, reliable guide, or source.
+      placeholder: https://
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirmation
+    attributes:
+      label: Review acknowledgement
+      options:
+        - label: I understand this is a community report and will not change the public map until reviewed.
+          required: true
