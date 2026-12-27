@@ -60,7 +60,8 @@ const categories=[
 const mapWidth=1024,mapHeight=1024,bounds=[[-mapHeight,0],[0,mapWidth]];
 const map=L.map('map',{crs:L.CRS.Simple,minZoom:-1,maxZoom:6,maxBounds:bounds,maxBoundsViscosity:.9,zoomControl:true,preferCanvas:true});
 const canvasRenderer=L.canvas({padding:.5});
-const mapTiles=L.tileLayer('https://gta6.fbritoferreira.com/tiles/night/{z}/{z},{y},{x}.webp',{tileSize:256,maxNativeZoom:5,noWrap:true,attribution:'Map data: <a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noopener">Open GTA 6 Map</a> · CC BY 4.0'});\nmapTiles.getTileUrl=function(coords){const z=coords.z,root=z<0?'tiles-low':'tiles/night';return 'https://gta6.fbritoferreira.com/'+root+'/'+z+'/'+z+','+coords.y+','+coords.x+'.webp'};mapTiles.addTo(map);
+const mapTiles=L.tileLayer('https://gta6.fbritoferreira.com/tiles/night/{z}/{z},{y},{x}.webp',{tileSize:256,maxNativeZoom:5,noWrap:true,attribution:'Map data: <a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noopener">Open GTA 6 Map</a> · CC BY 4.0'});
+mapTiles.getTileUrl=function(coords){const z=coords.z,root=z<0?'tiles-low':'tiles/night';return 'https://gta6.fbritoferreira.com/'+root+'/'+z+'/'+z+','+coords.y+','+coords.x+'.webp'};mapTiles.addTo(map);
 const roadLayer=L.geoJSON(null,{style:f=>({color:f.properties?.kind==='highway'?'#ffd27a':f.properties?.kind==='main'?'#e7c99a':'#b9c5c9',weight:f.properties?.kind==='highway'?2.5:1.1,opacity:.75})});
 const districtLayer=L.layerGroup();
 map.fitBounds(bounds);
