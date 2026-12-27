@@ -6,9 +6,12 @@ A fan-made, community-driven interactive map and discovery tracker for Grand The
 
 ## Current features
 
-- Leaflet-powered pan and zoom map using community map artwork.
+- Leaflet-powered pan and zoom map using live Open GTA 6 Map tiles (CC BY 4.0).
 - Search locations, regions and descriptions.
-- Category filters and location directory.
+- Category filters and a searchable directory for 11,000+ community map records.
+- 1,008 vehicle/spawn records, 3,871 collectible records and 332 Easter-egg records in the imported community dataset.
+- 6,337 road segments, district outlines and 102 named area labels/approximate area-centre markers.
+- A 91-mission, five-chapter story journal with locally saved completion tracking and chapter walkthrough references.
 - Selectable markers with location details and data-status labels.
 - Personal discovery checklist with completion percentage.
 - Progress saved locally in the browser with localStorage.
@@ -18,7 +21,7 @@ A fan-made, community-driven interactive map and discovery tracker for Grand The
 
 ## Map data and verification
 
-The starter dataset intentionally contains broad region anchors rather than fabricated mission, collectible or vehicle coordinates. Each entry has a status field. A broad place name being confirmed does not make the pin's exact pixel position authoritative.
+The map loads the Open GTA 6 Map community dataset at runtime: 10,240 mapped records plus 1,019 named places. Its coordinates, road network, district polygons and category data are credited to the upstream project. Records are labelled as community mapped unless the source specifically marks them official or verified. A community-mapped point is not automatically confirmed in-game.
 
 When adding a discovery, include:
 - A stable unique `id`
@@ -27,11 +30,11 @@ When adding a discovery, include:
 - `status` (`confirmed` or `unverified`)
 - `notes` with a source or explanation
 
-Use only `region`, `mission`, `secret`, `vehicle`, `collectible`, or `activity` categories unless the interface is updated to support more.
+Supported interface categories include districts/regions, missions, secrets, vehicles, collectibles, activities, crime, and places/interiors.
 
 ## Local development
 
-This is a static website. Open `index.html` in a browser or serve the folder with any static web server. Leaflet and map artwork load from external URLs, so an internet connection is required for the full map experience.
+This is a static website. Open `index.html` in a browser or serve the folder with any static web server. Leaflet, the live map tiles and community datasets load from external URLs, so an internet connection is required for the full map experience.
 
 ## Publish with GitHub Pages
 
@@ -39,38 +42,60 @@ In the repository settings, open **Pages** and select **Deploy from a branch**, 
 
 ## Roadmap
 
-- Evidence/source links and contributor attribution per location.
-- User-submitted discoveries with moderation.
-- Vehicle and mission databases.
-- Custom marker icons and map layers.
-- Import/export personal completion progress.
-- Region-specific completion and route planning.
+- Expand district boundaries beyond the currently published outline polygons.
+- Add native, original step-by-step walkthroughs to the 91-mission journal.
+- Add import/export and cross-device sync for personal completion progress.
+- Add regional completion and route planning.
 
 ## Disclaimer
 
 This is an independent fan project and is not affiliated with, endorsed by, or sponsored by Rockstar Games or Take-Two Interactive. Grand Theft Auto and related marks belong to their respective owners. Map artwork is loaded from a third-party community source; replace it with artwork you have permission to use if needed.
 
-## Expanded community systems
+## Expanded atlas systems
 
-The site now includes the foundations for the six requested systems:
+### Live community map data
 
-1. **Leonida geography:** the community map-art overlay remains the visual base. A toggleable GeoJSON layer is wired for roads, waterways, bridges and district boundaries. Its initial dataset is deliberately empty until geometry can be sourced and checked.
-2. **Vehicle database:** `explorerDatabase.vehicles` supports vehicle type, region, map coordinates, descriptions, evidence and review status.
-3. **Mission database:** `explorerDatabase.missions` supports main/side mission classification, region, map position, walkthrough and evidence.
-4. **Collectibles:** `explorerDatabase.collectibles` supports collectible types, discovery steps, evidence and location tracking.
-5. **Secrets:** `explorerDatabase.secrets` supports mystery / Easter egg entries, prerequisites, discovery details and evidence.
-6. **Community submissions:** use **Submit discovery** in the website. It opens a pre-filled GitHub issue for review; submissions are not automatically published.
+The map uses the public data feed from [Open GTA 6 Map](https://github.com/fbritoferreira/gta6), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The map keeps the attribution visible. Data is loaded from the upstream project's published JSON files and map tiles, so new upstream records can appear without copying a multi-megabyte database into this repository.
 
-### Adding verified database entries
+At the current upstream snapshot, the imported data contains:
+- 10,240 location records plus 1,019 named places.
+- 1,008 vehicle / standout-vehicle records.
+- 3,871 collectible records across the imported collectible types.
+- 332 secrets and Easter-egg records.
+- 6,337 road line segments.
+- 10 published district outline polygons and 102 distinct named area labels in the point data.
 
-Add entries to the appropriate array in `explorer-data.js`. Use a stable unique ID, supported category, map pixel coordinates, a concise description, evidence URL and status. The map loads these arrays into its searchable marker directory.
+The 102 area markers are approximate centres calculated from mapped points, not official district centroids. The upstream project currently publishes only 10 district outline polygons; full boundary coverage for every named area is still an open task. Likewise, mapped vehicle records are community records, not a guarantee that every entry is a unique vehicle model or guaranteed spawn.
 
-### Geography layer
+### Mission journal
 
-Add GeoJSON features to `map-features.geojson.js` as LineString or MultiLineString features. Set `properties.kind` to `road` or `water` for the included styling. Do not add guessed geometry as confirmed roads or waterways.
+The file missions.js contains a 91-entry story checklist across five chapters. Completion is saved locally in the browser. Each chapter links to an external full walkthrough reference. The journal is a mission index and progress tracker; it does not reproduce third-party walkthrough text. Optional side missions and map-based mission triggers are also surfaced where the community location dataset provides them.
 
-### Community moderation
+### Map layers and data confidence
 
-New reports should be reviewed before being copied into the public data files. The issue template at `.github/ISSUE_TEMPLATE/discovery.yml` requests category, region, discovery steps and evidence. Reviewers should check coordinates and avoid duplicate entries.
+- The map uses the upstream 1024 × 1024 map coordinate system and live night tiles.
+- Road line geometry and district polygons are loaded from the upstream community dataset.
+- Markers distinguish vehicles, collectibles, secrets, activities, crime, places, missions and area labels.
+- Community records remain labelled as community mapped / requiring in-game verification unless the source explicitly provides a stronger confidence status.
+- The roads and district overlay can be toggled from the map controls.
 
-**Important:** the new database collections and map-layer pipeline are ready, but the repository does not yet contain a verified full road network, detailed district polygons, or confirmed individual vehicle / mission / collectible / secret entries. These should be populated from reliable community mapping and evidence rather than invented.
+### Community verification and duplicate reporting
+
+Use **Submit discovery** to open a pre-filled GitHub issue for a new location. Use **Report duplicate / correction** on a selected marker to flag duplicate IDs, inaccurate coordinates, incorrect descriptions or a record that needs verification. Reports are not published automatically. Reviewers should compare record IDs, inspect the supplied evidence, and only then update the map data.
+
+Issue templates:
+- .github/ISSUE_TEMPLATE/discovery.yml
+- .github/ISSUE_TEMPLATE/verification-duplicate.yml
+
+### Data sources and attribution
+
+- Map tiles, locations, places, roads, district outlines and category metadata: [Open GTA 6 Map](https://github.com/fbritoferreira/gta6), CC BY 4.0. Changes: imported and categorized in the Leonida Explorer interface.
+- Story mission list and chapter guide references: [Output Lag GTA VI walkthrough index](https://outputlag.com/guides/gta-6-walkthrough-missions/) and its linked chapter guides. Mission names are indexed for personal progress tracking; walkthrough text remains on the source publisher's pages.
+
+### Important coverage notes
+
+The live community dataset gives Leonida Explorer thousands of point records, but this is not an official Rockstar database. The story journal currently provides a 91-mission checklist and chapter walkthrough links, not a fully original step-by-step guide for every mission. The district index currently has 102 named area labels, while only 10 polygon outlines are available from the imported source. These gaps are intentionally visible rather than filled with invented locations or boundaries.
+
+## Disclaimer
+
+This is an independent fan project and is not affiliated with, endorsed by, or sponsored by Rockstar Games or Take-Two Interactive. Grand Theft Auto and related marks belong to their respective owners. Community map data attribution and license apply only to the upstream data and do not grant rights to Rockstar's game assets.
