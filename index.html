@@ -31,7 +31,7 @@
 </aside>
 <section class="map-stage"><div id="map" role="application" aria-label="Interactive Leonida map"></div>
 <div class="map-tools"><button id="resetView">◎ Reset view</button><button id="toggleDone">☑ Hide found</button><button id="toggleGeo">⌁ Roads & water</button></div>
-<div class="map-note"><b>COMMUNITY MAP DATA</b><br>Map artwork and marker positions are approximate. Verify reports before treating them as confirmed. Select a pin to inspect its details.</div>
+<div class="map-note"><b>COMMUNITY MAP DATA</b><br>Live community atlas · 10k+ records. Mapped locations are not automatically verified. <a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noopener">Data credit: Open GTA 6 Map (CC BY 4.0)</a>.</div>
 </section>
 <aside class="details" id="details"><div class="details-empty"><div class="empty-icon">⌖</div><strong>Select a map marker</strong><p>Explore Leonida and select a location to see its details, source status and tracking options.</p></div></aside>
 </main>
@@ -47,29 +47,30 @@
 'use strict';
 const categories=[
 {id:'all',label:'All locations',color:'#d8e6e8',symbol:'✦'},
-{id:'region',label:'Regions & landmarks',color:'#51e0dc',symbol:'⌖'},
-{id:'mission',label:'Missions',color:'#ff6486',symbol:'◆'},
-{id:'secret',label:'Secrets & mysteries',color:'#b59aff',symbol:'✧'},
-{id:'vehicle',label:'Vehicles',color:'#ffcf68',symbol:'▰'},
+{id:'region',label:'Districts & regions',color:'#51e0dc',symbol:'⌖'},
+{id:'mission',label:'Missions & side quests',color:'#ff6486',symbol:'◆'},
+{id:'secret',label:'Secrets & Easter eggs',color:'#b59aff',symbol:'✧'},
+{id:'vehicle',label:'Vehicles & spawns',color:'#ffcf68',symbol:'▰'},
 {id:'collectible',label:'Collectibles',color:'#79d6a0',symbol:'◈'},
-{id:'activity',label:'Activities',color:'#ff9d52',symbol:'◉'}
+{id:'activity',label:'Activities',color:'#ff9d52',symbol:'◉'},
+{id:'crime',label:'Crime & robberies',color:'#ff795e',symbol:'⬟'},
+{id:'place',label:'Places & interiors',color:'#80b7ff',symbol:'⌂'}
 ];
-const mapWidth=1600,mapHeight=2200,bounds=[[0,0],[mapHeight,mapWidth]];
-const map=L.map('map',{crs:L.CRS.Simple,minZoom:-1.2,maxZoom:3,maxBounds:bounds,maxBoundsViscosity:.85,zoomControl:true});
-const mapArt='https://gtasixzone.com/wp-content/uploads/2026/11/gta-6-official-map-leonida-1600-748x1024.webp';
-const geoLayer=L.geoJSON(window.leonidaGeoJSON||{type:'FeatureCollection',features:[]},{style:f=>({color:f.properties?.kind==='water'?'#4ca6d8':'#e5c28a',weight:f.properties?.kind==='water'?3:2,opacity:.85,dashArray:f.properties?.kind==='road'?'7 5':null})}).addTo(map);
-const overlay=L.imageOverlay(mapArt,bounds,{opacity:.96}).addTo(map);
-overlay.on('error',()=>{document.querySelector('#map').style.backgroundImage='linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px)';document.querySelector('#map').style.backgroundSize='48px 48px';});
+const mapWidth=1024,mapHeight=1024,bounds=[[-mapHeight,0],[0,mapWidth]];
+const map=L.map('map',{crs:L.CRS.Simple,minZoom:-1,maxZoom:6,maxBounds:bounds,maxBoundsViscosity:.9,zoomControl:true,preferCanvas:true});
+const mapTiles=L.tileLayer('https://gta6.fbritoferreira.com/tiles/night/{z}/{z},{y},{x}.webp',{tileSize:256,maxNativeZoom:5,noWrap:true,attribution:'Map data: <a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noopener">Open GTA 6 Map</a> · CC BY 4.0'}).addTo(map);
+const roadLayer=L.geoJSON(null,{style:f=>({color:f.properties?.kind==='highway'?'#ffd27a':f.properties?.kind==='main'?'#e7c99a':'#b9c5c9',weight:f.properties?.kind==='highway'?2.5:1.1,opacity:.75})});
+const districtLayer=L.layerGroup();
 map.fitBounds(bounds);
 const layers={};categories.filter(c=>c.id!=='all').forEach(c=>layers[c.id]=L.layerGroup().addTo(map));
-let activeCategory='all',selectedId=null,hideFound=false,geoVisible=true;
-if(Array.isArray(window.explorerDatabaseEntries)) locations.push(...window.explorerDatabaseEntries);
+let activeCategory='all',selectedId=null,hideFound=false,geoVisible=false,atlasLoaded=false;
+
 const found=new Set(JSON.parse(localStorage.getItem('leonida-found')||'[]'));
 const $=id=>document.getElementById(id);
 const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const category=id=>categories.find(c=>c.id===id)||categories[1];
 function toast(message){$('toast').textContent=message;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),1800)}
-function visible(loc){return(activeCategory==='all'||loc.category===activeCategory)&&(!hideFound||!found.has(loc.id))&&[loc.name,loc.region,loc.description,loc.category].join(' ').toLowerCase().includes($('search').value.toLowerCase())}
+function visible(loc){return(activeCategory==='all'||loc.category===activeCategory)&&(!hideFound||!found.has(loc.id))&&[loc.name,loc.region,loc.area,loc.description,loc.category,loc.type].join(' ').toLowerCase().includes($('search').value.toLowerCase())}
 function save(){localStorage.setItem('leonida-found',JSON.stringify([...found]));render()}
 function renderFilters(){
  $('filters').innerHTML=categories.map(c=>'<button class="filter-btn '+(activeCategory===c.id?'active':'')+'" data-category="'+c.id+'"><span class="cat-dot" style="--dot:'+c.color+'"></span>'+safe(c.label)+'<span class="filter-count">'+(c.id==='all'?locations.length:locations.filter(l=>l.category===c.id).length)+'</span></button>').join('');
@@ -78,27 +79,33 @@ function renderFilters(){
 function render(){
  renderFilters();
  const shown=locations.filter(visible);
- $('locationList').innerHTML=shown.length?shown.map(l=>{const c=category(l.category);return '<button class="location-card '+(selectedId===l.id?'selected':'')+'" data-id="'+safe(l.id)+'"><span class="loc-symbol" style="color:'+c.color+'">'+c.symbol+'</span><span class="loc-copy"><strong>'+safe(l.name)+'</strong><small>'+safe(l.region||c.label)+'</small></span><span class="loc-status">'+(found.has(l.id)?'✓ FOUND':'')+'</span></button>'}).join(''):'<p style="font-size:11px;color:#91a0a8;padding:10px">No locations match this search.</p>';
+ const listItems=shown.slice(0,120);
+ $('locationList').innerHTML=shown.length?listItems.map(l=>{const c=category(l.category);return '<button class="location-card '+(selectedId===l.id?'selected':'')+'" data-id="'+safe(l.id)+'"><span class="loc-symbol" style="color:'+c.color+'">'+c.symbol+'</span><span class="loc-copy"><strong>'+safe(l.name)+'</strong><small>'+safe(l.region||l.area||c.label)+'</small></span><span class="loc-status">'+(found.has(l.id)?'✓ FOUND':'')+'</span></button>'}).join(''):'<p style="font-size:11px;color:#91a0a8;padding:10px">No locations match this search.</p>';
+ if(shown.length>120)$('locationList').insertAdjacentHTML('beforeend','<p style="font-size:10px;color:#91a0a8;padding:8px">Showing 120 of '+shown.length+' matches. Refine your search to narrow the list.</p>');
  $('locationList').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>selectLocation(b.dataset.id,true));
  $('resultCount').textContent='('+shown.length+')';
  const total=locations.length,done=locations.filter(l=>found.has(l.id)).length,pct=total?Math.round(done/total*100):0;
  $('foundCount').textContent=done+' / '+total;$('topProgress').textContent=done+' / '+total;$('percent').textContent=pct+'%';$('progressBar').style.width=pct+'%';
  Object.values(layers).forEach(g=>g.clearLayers());
  locations.filter(visible).forEach(l=>{
-  const c=category(l.category),icon=L.divIcon({className:'',html:'<div class="custom-pin" style="--pin:'+c.color+'"><span>'+c.symbol+'</span></div>',iconSize:[24,24],iconAnchor:[12,24]});
-  const marker=L.marker([l.y,l.x],{icon,title:l.name}).bindTooltip(safe(l.name),{direction:'top',offset:[0,-22]});
+  const c=category(l.category);
+  const marker=L.circleMarker([-l.y,l.x],{renderer:L.canvas(),radius:l.category==='region'?5:3.2,color:'#081217',weight:1,fillColor:c.color,fillOpacity:.92}).bindTooltip(safe(l.name),{direction:'top'});
   marker.on('click',()=>selectLocation(l.id,false));layers[l.category]?.addLayer(marker);
  });
 }
 function selectLocation(id,pan){
  const loc=locations.find(l=>l.id===id);if(!loc)return;selectedId=id;
- const c=category(loc.category),isFound=found.has(id);
+ const c=category(loc.category),isFound=found.has(id),confidence=loc.confidence||loc.status||'community';
+ const statusText=loc.statusLabel||(confidence==='official'?'Officially labelled':confidence==='verified'?'Community verified':'Community mapped · verify in-game');
+ const evidence=loc.source_urls?.[0]||loc.evidence||'';
+ const screenshot=loc.screenshot?(loc.screenshot.startsWith('http')?loc.screenshot:'https://gta6.fbritoferreira.com/'+loc.screenshot):'';
  $('details').classList.add('open');
- $('details').innerHTML='<div class="eyebrow">'+safe(c.label)+'</div><h2>'+safe(loc.name)+'</h2><div class="tag-row"><span class="tag">'+safe(loc.region||'Leonida')+'</span><span class="tag '+(loc.status==='confirmed'?'verified':'unverified')+'">'+(loc.status==='confirmed'?'COMMUNITY CONFIRMED':'UNVERIFIED / APPROXIMATE')+'</span></div><p>'+safe(loc.description)+'</p><p>'+safe(loc.notes||'Community map entry. Add a source or field note when verified.')+'</p><div class="detail-actions"><button class="action-btn primary" id="markFound">'+(isFound?'✓ Mark as not found':'☑ Mark as found')+'</button><button class="action-btn" id="copyCoords">⌖ Copy map coordinates</button><button class="action-btn" id="closeDetails">Close details</button></div><div class="detail-meta"><div><span>Map position</span><b>'+loc.x+', '+loc.y+'</b></div><div><span>Data status</span><b>'+safe(loc.statusLabel||'Community entry')+'</b></div><div><span>Last reviewed</span><b>'+safe(loc.reviewed||'Needs review')+'</b></div></div>';
+ $('details').innerHTML='<div class="eyebrow">'+safe(c.label)+'</div><h2>'+safe(loc.name)+'</h2><div class="tag-row"><span class="tag">'+safe(loc.region||loc.area||'Leonida')+'</span><span class="tag '+(confidence==='official'||confidence==='verified'?'verified':'unverified')+'">'+safe(statusText.toUpperCase())+'</span></div><p>'+safe(loc.description||loc.type||'Community map record.')+'</p>'+(loc.type?'<p><b>Type:</b> '+safe(loc.type)+'</p>':'')+(loc.edition?'<p><b>Edition:</b> '+safe(loc.edition)+'</p>':'')+(screenshot?'<p><a href="'+safe(screenshot)+'" target="_blank" rel="noopener" style="color:var(--cyan)">View community screenshot ↗</a></p>':'')+(evidence?'<p><a href="'+safe(evidence)+'" target="_blank" rel="noopener" style="color:var(--cyan)">Open source evidence ↗</a></p>':'')+'<div class="detail-actions"><button class="action-btn primary" id="markFound">'+(isFound?'✓ Mark as not found':'☑ Mark as found')+'</button><button class="action-btn" id="copyCoords">⌖ Copy map coordinates</button><button class="action-btn" id="reportDuplicate">⚑ Report duplicate / correction</button><button class="action-btn" id="closeDetails">Close details</button></div><div class="detail-meta"><div><span>Map position</span><b>'+loc.x+', '+loc.y+'</b></div><div><span>Record ID</span><b>'+safe(loc.id)+'</b></div><div><span>Data confidence</span><b>'+safe(confidence)+'</b></div></div>';
  $('markFound').onclick=()=>{found.has(id)?found.delete(id):found.add(id);save();selectLocation(id,false);toast(found.has(id)?'Added to your discoveries':'Removed from discoveries')};
  $('copyCoords').onclick=()=>{const str=loc.x+', '+loc.y;navigator.clipboard?.writeText(str).then(()=>toast('Coordinates copied')).catch(()=>toast(str))};
  $('closeDetails').onclick=()=>{$('details').classList.remove('open')};
- if(pan)map.setView([loc.y,loc.x],Math.max(map.getZoom(),.5));
+ $('reportDuplicate').onclick=()=>{const title='[Duplicate / correction] '+loc.name;const body=['### Existing map record',`**ID:** ${loc.id}`,`**Name:** ${loc.name}`,`**Coordinates:** ${loc.x}, ${loc.y}`,`**Category:** ${loc.category}`,'','### Report details','Explain which record is duplicated or what should be corrected. Include the matching record ID and evidence.'].join('\\n');window.open('https://github.com/TooHazey/gta6-interactive-map/issues/new?title='+encodeURIComponent(title)+'&body='+encodeURIComponent(body)+'&labels=duplicate-report','_blank','noopener')};
+ if(pan)map.setView([-loc.y,loc.x],Math.max(map.getZoom(),1));
  render();
 }
 $('search').addEventListener('input',render);
@@ -106,12 +113,28 @@ $('resetView').onclick=()=>map.fitBounds(bounds);
 $('showAll').onclick=()=>{$('search').value='';activeCategory='all';hideFound=false;$('toggleDone').textContent='☑ Hide found';render();map.fitBounds(bounds)};
 $('toggleDone').onclick=()=>{hideFound=!hideFound;$('toggleDone').textContent=hideFound?'☑ Show found':'☑ Hide found';render()};
 $('menuBtn').onclick=()=>$('sidebar').classList.toggle('open');
-$('toggleGeo').onclick=()=>{geoVisible=!geoVisible;if(geoVisible)geoLayer.addTo(map);else map.removeLayer(geoLayer);$('toggleGeo').textContent=geoVisible?'⌁ Roads & water':'⌁ Show roads & water';toast(geoVisible?'Community geography layer shown':'Community geography layer hidden')};
+$('toggleGeo').onclick=()=>{geoVisible=!geoVisible;if(geoVisible){roadLayer.addTo(map);districtLayer.addTo(map)}else{map.removeLayer(roadLayer);map.removeLayer(districtLayer)}$('toggleGeo').textContent=geoVisible?'⌁ Hide roads & districts':'⌁ Roads & districts';toast(geoVisible?'Road and district layers shown':'Road and district layers hidden')};
 const modal=$('submitModal');function openSubmit(){modal.classList.add('open');modal.setAttribute('aria-hidden','false')}function closeSubmit(){modal.classList.remove('open');modal.setAttribute('aria-hidden','true')}
 $('submitDiscovery').onclick=openSubmit;$('submitDiscoveryMobile').onclick=openSubmit;$('closeSubmit').onclick=closeSubmit;$('cancelSubmit').onclick=closeSubmit;modal.addEventListener('click',e=>{if(e.target===modal)closeSubmit()});
-$('submitForm').addEventListener('submit',e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.currentTarget).entries());const title='Community discovery: '+d.name;const body=['### Discovery submission','',`**Name:** ${d.name}`,`**Category:** ${d.category}`,`**Region:** ${d.region||'Not specified'}`,`**Approximate map position:** ${d.x||'Unknown'}, ${d.y||'Unknown'}`,'',`**Description:** ${d.description}`,'',`**Evidence:** ${d.evidence}`,'',`**Notes:** ${d.notes||'None'}`,'','Please review this report and verify it before adding it to the public map.'].join('\n');const url='https://github.com/TooHazey/gta6-interactive-map/issues/new?title='+encodeURIComponent(title)+'&body='+encodeURIComponent(body)+'&labels=community-submission';window.open(url,'_blank','noopener');closeSubmit();e.currentTarget.reset();toast('Submission form opened for review')});
+$('submitForm').addEventListener('submit',e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.currentTarget).entries());const title='[Discovery] '+d.name;const body=['### Discovery submission','',`**Name:** ${d.name}`,`**Category:** ${d.category}`,`**Region:** ${d.region||'Not specified'}`,`**Approximate map position:** ${d.x||'Unknown'}, ${d.y||'Unknown'}`,'',`**Description:** ${d.description}`,'',`**Evidence:** ${d.evidence}`,'',`**Notes:** ${d.notes||'None'}`,'','Please review this report and verify it before adding it to the public map.'].join('\n');const url='https://github.com/TooHazey/gta6-interactive-map/issues/new?title='+encodeURIComponent(title)+'&body='+encodeURIComponent(body)+'&labels=community-submission';window.open(url,'_blank','noopener');closeSubmit();e.currentTarget.reset();toast('Submission form opened for review')});
 document.addEventListener('keydown',e=>{if(e.key==='/'&&!['INPUT','TEXTAREA'].includes(document.activeElement.tagName)){e.preventDefault();$('search').focus()}if(e.key==='Escape'){$('details').classList.remove('open');$('sidebar').classList.remove('open')}});
-render();
+async function loadCommunityAtlas(){
+ const base='https://gta6.fbritoferreira.com/data/';
+ try{
+  const [rawLocations,rawPlaces,rawCategories,rawDistricts,rawRoads,rawLabels]=await Promise.all(['locations.json','places.json','categories.json','districts.json','roads.json','labels.json'].map(p=>fetch(base+p).then(r=>{if(!r.ok)throw new Error('Could not load '+p);return r.json()})));
+  const kindMap=new Map(rawCategories.kinds.map(k=>[k.key,k]));
+  const classify=r=>{const meta=kindMap.get(r.kind);if(r.kind==='vehicle')return'vehicle';if(r.kind==='easteregg')return'secret';if(r.type==='Side Mission'||/^side-mission|^strangers-/.test(r.id)||/\\(side mission\\)/i.test(r.name||''))return'mission';if(meta?.group==='Collectibles')return'collectible';if(meta?.group==='Activities')return'activity';if(meta?.group==='Crime')return'crime';return'place'};
+  const mapped=rawLocations.map(r=>({id:'ogm-'+r.id,name:r.name,category:classify(r),x:r.x,y:r.y,region:r.area||r.region||'Leonida',area:r.area||'',description:r.description||r.type||'',type:r.type||kindMap.get(r.kind)?.name||r.kind,kind:r.kind,confidence:r.confidence||'community',statusLabel:r.confidence==='official'?'Official label':'Community mapped · in-game verification recommended',source_urls:r.source_urls||[],screenshot:r.screenshot||null,edition:r.edition||null,source:'Open GTA 6 Map'}));
+  const namedPlaces=rawPlaces.map(r=>({id:'ogm-place-'+r.id,name:r.name,category:'place',x:r.x,y:r.y,region:r.area||'Leonida',area:r.area||'',description:r.service||r.real_life||'Named place from the community atlas.',type:r.kind,confidence:r.confidence||'community',statusLabel:'Community mapped · in-game verification recommended',source_urls:r.source_urls||[],source:'Open GTA 6 Map'}));
+  locations.splice(0,locations.length,...mapped,...namedPlaces);
+  roadLayer.addData({type:'FeatureCollection',features:rawRoads.features.map(f=>({...f,geometry:{...f.geometry,coordinates:mapCoords(f.geometry.coordinates)}}))});
+  rawDistricts.forEach(d=>{const rings=d.rings.map(r=>r.map(([x,y])=>[-y,x]));const poly=L.polygon(rings,{color:'#51e0dc',weight:1,opacity:.75,fillColor:'#51e0dc',fillOpacity:.035});poly.bindTooltip(safe(d.name),{sticky:true});districtLayer.addLayer(poly)});
+  rawLabels.forEach(d=>{const label=L.marker([-d.y,d.x],{interactive:false,icon:L.divIcon({className:'district-label',html:'<span style="color:#d7eeee;background:#0b1519bb;border:1px solid #51e0dc55;border-radius:5px;padding:3px 6px;font-size:10px;font-weight:800;white-space:nowrap">'+safe(d.name)+'</span>',iconSize:null})});districtLayer.addLayer(label)});
+  atlasLoaded=true;render();map.fitBounds(bounds);toast('Loaded '+locations.length.toLocaleString()+' community map records');
+ }catch(err){console.error(err);toast('Atlas data could not load. Check your connection.');}
+}
+function mapCoords(coords){if(typeof coords[0]==='number')return[coords[0],-coords[1]];return coords.map(mapCoords)}
+render();loadCommunityAtlas();
 })();
 </script>
 </body></html>
