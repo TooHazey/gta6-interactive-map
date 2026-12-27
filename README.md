@@ -1,22 +1,51 @@
-# GTA 6 Interactive Map
+# Leonida Explorer — GTA VI Interactive Map
 
-Fan-made interactive map of **Leonida** from Grand Theft Auto VI.
+A fan-made, community-driven interactive map and discovery tracker for Grand Theft Auto VI.
 
-## Features
-- Leaflet-based zoomable map using official-style map art
-- Filter by category: Missions, Secrets, Cars, Collectibles, POIs
-- Click markers for details, regions, and descriptions
-- Responsive and mobile-friendly
+**Live site:** https://toohazey.github.io/gta6-interactive-map/
 
-## Locations
-Sample data included for major spots (Starlet Motel, UFO, Skunk Ape, Vice City hubs, etc.). Expand `locations.js` with more community-verified coordinates.
+## Current features
 
-## How to use
-1. Open the site (GitHub Pages)
-2. Use the dropdown to filter
-3. Click any marker for info
-4. Drag and scroll/pinch to explore
+- Leaflet-powered pan and zoom map using community map artwork.
+- Search locations, regions and descriptions.
+- Category filters and location directory.
+- Selectable markers with location details and data-status labels.
+- Personal discovery checklist with completion percentage.
+- Progress saved locally in the browser with localStorage.
+- Hide already-found locations and reset map view.
+- Responsive desktop and mobile layouts.
+- Full details mode (spoilers are not hidden).
 
-**Note:** This is a community project. Not affiliated with Rockstar Games. Locations are approximate based on public guides and may change with updates.
+## Map data and verification
 
-Data last updated: December 2026
+The starter dataset intentionally contains broad region anchors rather than fabricated mission, collectible or vehicle coordinates. Each entry has a status field. A broad place name being confirmed does not make the pin's exact pixel position authoritative.
+
+When adding a discovery, include:
+- A stable unique `id`
+- `name`, `category`, `x`, `y`
+- `region` and a concise `description`
+- `status` (`confirmed` or `unverified`)
+- `notes` with a source or explanation
+
+Use only `region`, `mission`, `secret`, `vehicle`, `collectible`, or `activity` categories unless the interface is updated to support more.
+
+## Local development
+
+This is a static website. Open `index.html` in a browser or serve the folder with any static web server. Leaflet and map artwork load from external URLs, so an internet connection is required for the full map experience.
+
+## Publish with GitHub Pages
+
+In the repository settings, open **Pages** and select **Deploy from a branch**, branch **main**, folder **/(root)**. The site should then be available at the live URL above. GitHub Pages publication is separate from committing these files.
+
+## Roadmap
+
+- Evidence/source links and contributor attribution per location.
+- User-submitted discoveries with moderation.
+- Vehicle and mission databases.
+- Custom marker icons and map layers.
+- Import/export personal completion progress.
+- Region-specific completion and route planning.
+
+## Disclaimer
+
+This is an independent fan project and is not affiliated with, endorsed by, or sponsored by Rockstar Games or Take-Two Interactive. Grand Theft Auto and related marks belong to their respective owners. Map artwork is loaded from a third-party community source; replace it with artwork you have permission to use if needed.
