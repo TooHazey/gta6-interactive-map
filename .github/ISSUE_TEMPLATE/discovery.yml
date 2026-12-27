@@ -1,0 +1,66 @@
+name: Community discovery submission
+description: Submit a GTA VI location with supporting evidence for moderator review.
+title: "[Discovery] "
+labels: ["community-submission"]
+body:
+  - type: markdown
+    attributes:
+      value: "Submissions are reviewed before appearing on the public map. Please include a screenshot, clip, or reliable source."
+  - type: input
+    id: name
+    attributes:
+      label: Discovery name
+      placeholder: Name of the location or discovery
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options:
+        - Mission
+        - Secret / Easter egg
+        - Vehicle / spawn
+        - Collectible
+        - Activity
+        - District / landmark
+    validations:
+      required: true
+  - type: input
+    id: region
+    attributes:
+      label: Region or district
+    validations:
+      required: true
+  - type: input
+    id: coordinates
+    attributes:
+      label: Approximate map coordinates (optional)
+      description: Pixel X,Y on the current map overlay, if known.
+  - type: textarea
+    id: description
+    attributes:
+      label: Description and discovery steps
+      description: Explain what was found and how another player can verify it.
+    validations:
+      required: true
+  - type: input
+    id: evidence
+    attributes:
+      label: Evidence URL
+      description: Link to an image, video, or source.
+      placeholder: https://
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Additional notes
+      description: Game version, time/weather requirements, prerequisites, etc.
+  - type: checkboxes
+    id: confirmation
+    attributes:
+      label: Confirmation
+      options:
+        - label: I understand this report will be reviewed and may be edited or rejected.
+          required: true
