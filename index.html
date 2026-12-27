@@ -55,10 +55,11 @@ const categories=[
 {id:'collectible',label:'Collectibles',color:'#79d6a0',symbol:'◈'},
 {id:'activity',label:'Activities',color:'#ff9d52',symbol:'◉'},
 {id:'crime',label:'Crime & robberies',color:'#ff795e',symbol:'⬟'},
-{id:'place',label:'Places & interiors',color:'#80b7ff',symbol:'⌂'}
+{id:'place',label:'Places & buildings',color:'#80b7ff',symbol:'⌂'}
 ];
 const mapWidth=1024,mapHeight=1024,bounds=[[-mapHeight,0],[0,mapWidth]];
 const map=L.map('map',{crs:L.CRS.Simple,minZoom:-1,maxZoom:6,maxBounds:bounds,maxBoundsViscosity:.9,zoomControl:true,preferCanvas:true});
+const canvasRenderer=L.canvas({padding:.5});
 const mapTiles=L.tileLayer('https://gta6.fbritoferreira.com/tiles/night/{z}/{z},{y},{x}.webp',{tileSize:256,maxNativeZoom:5,noWrap:true,attribution:'Map data: <a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noopener">Open GTA 6 Map</a> · CC BY 4.0'}).addTo(map);
 const roadLayer=L.geoJSON(null,{style:f=>({color:f.properties?.kind==='highway'?'#ffd27a':f.properties?.kind==='main'?'#e7c99a':'#b9c5c9',weight:f.properties?.kind==='highway'?2.5:1.1,opacity:.75})});
 const districtLayer=L.layerGroup();
@@ -91,7 +92,7 @@ function render(){
  Object.values(layers).forEach(g=>g.clearLayers());
  locations.filter(visible).forEach(l=>{
   const c=category(l.category);
-  const marker=L.circleMarker([-l.y,l.x],{renderer:L.canvas(),radius:l.category==='region'?5:3.2,color:'#081217',weight:1,fillColor:c.color,fillOpacity:.92}).bindTooltip(safe(l.name),{direction:'top'});
+  const marker=L.circleMarker([-l.y,l.x],{renderer:canvasRenderer,radius:l.category==='region'?5:3.2,color:'#081217',weight:1,fillColor:c.color,fillOpacity:.92}).bindTooltip(safe(l.name),{direction:'top'});
   marker.on('click',()=>selectLocation(l.id,false));layers[l.category]?.addLayer(marker);
  });
 }
@@ -108,7 +109,7 @@ function selectLocation(id,pan){
  $('closeDetails').onclick=()=>{$('details').classList.remove('open')};
  $('reportDuplicate').onclick=()=>{const title='[Duplicate / correction] '+loc.name;const body=['### Existing map record',`**ID:** ${loc.id}`,`**Name:** ${loc.name}`,`**Coordinates:** ${loc.x}, ${loc.y}`,`**Category:** ${loc.category}`,'','### Report details','Explain which record is duplicated or what should be corrected. Include the matching record ID and evidence.'].join('\\n');window.open('https://github.com/TooHazey/gta6-interactive-map/issues/new?title='+encodeURIComponent(title)+'&body='+encodeURIComponent(body)+'&labels=duplicate','_blank','noopener')};
  if(pan)map.setView([-loc.y,loc.x],Math.max(map.getZoom(),1));
- render();
+ document.querySelectorAll('.location-card').forEach(card=>card.classList.toggle('selected',card.dataset.id===id));
 }
 $('search').addEventListener('input',render);
 $('resetView').onclick=()=>map.fitBounds(bounds);
@@ -123,7 +124,7 @@ function renderMissionJournal(){const all=window.leonidaMissions||[],done=all.fi
 function openMissions(){renderMissionJournal();missionModal.classList.add('open');missionModal.setAttribute('aria-hidden','false')}
 function closeMissions(){missionModal.classList.remove('open');missionModal.setAttribute('aria-hidden','true')}
 $('missionJournalBtn').onclick=openMissions;$('missionJournalMobile').onclick=openMissions;$('closeMissions').onclick=closeMissions;missionModal.addEventListener('click',e=>{if(e.target===missionModal)closeMissions()});
-$('submitForm').addEventListener('submit',e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.currentTarget).entries());const title='[Discovery] '+d.name;const body=['### Discovery submission','',`**Name:** ${d.name}`,`**Category:** ${d.category}`,`**Region:** ${d.region||'Not specified'}`,`**Approximate map position:** ${d.x||'Unknown'}, ${d.y||'Unknown'}`,'',`**Description:** ${d.description}`,'',`**Evidence:** ${d.evidence}`,'',`**Notes:** ${d.notes||'None'}`,'','Please review this report and verify it before adding it to the public map.'].join('\n');const url='https://github.com/TooHazey/gta6-interactive-map/issues/new?title='+encodeURIComponent(title)+'&body='+encodeURIComponent(body)+'&labels=community-submission';window.open(url,'_blank','noopener');closeSubmit();e.currentTarget.reset();toast('Submission form opened for review')});
+$('submitForm').addEventListener('submit',e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.currentTarget).entries());const title='[Discovery] '+d.name;const body=['### Discovery submission','',`**Name:** ${d.name}`,`**Category:** ${d.category}`,`**Region:** ${d.region||'Not specified'}`,`**Approximate map position:** ${d.x||'Unknown'}, ${d.y||'Unknown'}`,'',`**Description:** ${d.description}`,'',`**Evidence:** ${d.evidence}`,'',`**Notes:** ${d.notes||'None'}`,'','Please review this report and verify it before adding it to the public map.'].join('\n');const url='https://github.com/TooHazey/gta6-interactive-map/issues/new?title='+encodeURIComponent(title)+'&body='+encodeURIComponent(body)+'&labels=help%20wanted';window.open(url,'_blank','noopener');closeSubmit();e.currentTarget.reset();toast('Submission form opened for review')});
 document.addEventListener('keydown',e=>{if(e.key==='/'&&!['INPUT','TEXTAREA'].includes(document.activeElement.tagName)){e.preventDefault();$('search').focus()}if(e.key==='Escape'){$('details').classList.remove('open');$('sidebar').classList.remove('open');closeMissions();closeSubmit()}});
 async function loadCommunityAtlas(){
  const base='https://gta6.fbritoferreira.com/data/';
