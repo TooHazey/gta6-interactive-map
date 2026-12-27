@@ -24,7 +24,7 @@
 </header>
 <main class="main">
 <aside class="sidebar" id="sidebar">
-<div class="section-label">MAP CATEGORIES</div><div class="filter-list" id="filters"></div>
+<button class="pill" id="submitDiscoveryMobile" style="width:100%;margin-bottom:14px">＋ Submit a discovery</button><div class="section-label">MAP CATEGORIES</div><div class="filter-list" id="filters"></div>
 <div class="sidebar-divider"></div><div class="section-label">YOUR EXPLORATION</div>
 <div class="stat-card"><div class="stat-row"><span>DISCOVERIES FOUND</span><strong id="foundCount">0 / 0</strong></div><div class="bar"><span id="progressBar"></span></div><div class="stat-row" style="margin-top:10px"><span>COMPLETION</span><strong id="percent">0%</strong></div></div>
 <div class="sidebar-divider"></div><div class="section-label">LOCATION DIRECTORY <span id="resultCount"></span></div><div class="location-list" id="locationList"></div>
@@ -108,7 +108,7 @@ $('toggleDone').onclick=()=>{hideFound=!hideFound;$('toggleDone').textContent=hi
 $('menuBtn').onclick=()=>$('sidebar').classList.toggle('open');
 $('toggleGeo').onclick=()=>{geoVisible=!geoVisible;if(geoVisible)geoLayer.addTo(map);else map.removeLayer(geoLayer);$('toggleGeo').textContent=geoVisible?'⌁ Roads & water':'⌁ Show roads & water';toast(geoVisible?'Community geography layer shown':'Community geography layer hidden')};
 const modal=$('submitModal');function openSubmit(){modal.classList.add('open');modal.setAttribute('aria-hidden','false')}function closeSubmit(){modal.classList.remove('open');modal.setAttribute('aria-hidden','true')}
-$('submitDiscovery').onclick=openSubmit;$('closeSubmit').onclick=closeSubmit;$('cancelSubmit').onclick=closeSubmit;modal.addEventListener('click',e=>{if(e.target===modal)closeSubmit()});
+$('submitDiscovery').onclick=openSubmit;$('submitDiscoveryMobile').onclick=openSubmit;$('closeSubmit').onclick=closeSubmit;$('cancelSubmit').onclick=closeSubmit;modal.addEventListener('click',e=>{if(e.target===modal)closeSubmit()});
 $('submitForm').addEventListener('submit',e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.currentTarget).entries());const title='Community discovery: '+d.name;const body=['### Discovery submission','',`**Name:** ${d.name}`,`**Category:** ${d.category}`,`**Region:** ${d.region||'Not specified'}`,`**Approximate map position:** ${d.x||'Unknown'}, ${d.y||'Unknown'}`,'',`**Description:** ${d.description}`,'',`**Evidence:** ${d.evidence}`,'',`**Notes:** ${d.notes||'None'}`,'','Please review this report and verify it before adding it to the public map.'].join('\n');const url='https://github.com/TooHazey/gta6-interactive-map/issues/new?title='+encodeURIComponent(title)+'&body='+encodeURIComponent(body)+'&labels=community-submission';window.open(url,'_blank','noopener');closeSubmit();e.currentTarget.reset();toast('Submission form opened for review')});
 document.addEventListener('keydown',e=>{if(e.key==='/'&&!['INPUT','TEXTAREA'].includes(document.activeElement.tagName)){e.preventDefault();$('search').focus()}if(e.key==='Escape'){$('details').classList.remove('open');$('sidebar').classList.remove('open')}});
 render();
