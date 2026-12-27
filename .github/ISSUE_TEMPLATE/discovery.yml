@@ -1,7 +1,7 @@
 name: Community discovery submission
 description: Submit a GTA VI location with supporting evidence for moderator review.
 title: "[Discovery] "
-labels: ["community-submission"]
+labels: ["help wanted"]
 body:
   - type: markdown
     attributes:
