@@ -49,3 +49,28 @@ In the repository settings, open **Pages** and select **Deploy from a branch**, 
 ## Disclaimer
 
 This is an independent fan project and is not affiliated with, endorsed by, or sponsored by Rockstar Games or Take-Two Interactive. Grand Theft Auto and related marks belong to their respective owners. Map artwork is loaded from a third-party community source; replace it with artwork you have permission to use if needed.
+
+## Expanded community systems
+
+The site now includes the foundations for the six requested systems:
+
+1. **Leonida geography:** the community map-art overlay remains the visual base. A toggleable GeoJSON layer is wired for roads, waterways, bridges and district boundaries. Its initial dataset is deliberately empty until geometry can be sourced and checked.
+2. **Vehicle database:** `explorerDatabase.vehicles` supports vehicle type, region, map coordinates, descriptions, evidence and review status.
+3. **Mission database:** `explorerDatabase.missions` supports main/side mission classification, region, map position, walkthrough and evidence.
+4. **Collectibles:** `explorerDatabase.collectibles` supports collectible types, discovery steps, evidence and location tracking.
+5. **Secrets:** `explorerDatabase.secrets` supports mystery / Easter egg entries, prerequisites, discovery details and evidence.
+6. **Community submissions:** use **Submit discovery** in the website. It opens a pre-filled GitHub issue for review; submissions are not automatically published.
+
+### Adding verified database entries
+
+Add entries to the appropriate array in `explorer-data.js`. Use a stable unique ID, supported category, map pixel coordinates, a concise description, evidence URL and status. The map loads these arrays into its searchable marker directory.
+
+### Geography layer
+
+Add GeoJSON features to `map-features.geojson.js` as LineString or MultiLineString features. Set `properties.kind` to `road` or `water` for the included styling. Do not add guessed geometry as confirmed roads or waterways.
+
+### Community moderation
+
+New reports should be reviewed before being copied into the public data files. The issue template at `.github/ISSUE_TEMPLATE/discovery.yml` requests category, region, discovery steps and evidence. Reviewers should check coordinates and avoid duplicate entries.
+
+**Important:** the new database collections and map-layer pipeline are ready, but the repository does not yet contain a verified full road network, detailed district polygons, or confirmed individual vehicle / mission / collectible / secret entries. These should be populated from reliable community mapping and evidence rather than invented.
